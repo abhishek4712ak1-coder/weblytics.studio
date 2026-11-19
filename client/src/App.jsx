@@ -27,16 +27,7 @@ const fallbackServices = [
     features: ["Data Cleaning", "Interactive Dashboards", "Business Reports", "Data Visualization", "Performance Analysis"], status: "Active" },
 ];
 
-const projects = [
-  { title: "Business Websites", icon: <Globe size={22} />, tags: ["React", "MERN", "Responsive"],
-    description: "Professional websites that build trust and bring in enquiries." },
-  { title: "Admin Dashboards", icon: <Monitor size={22} />, tags: ["React", "Node.js", "MongoDB"],
-    description: "Secure panels to manage users, leads, services and reports." },
-  { title: "AI Automation", icon: <Zap size={22} />, tags: ["AI", "Automation", "APIs"],
-    description: "Workflows that handle repetitive business and content tasks." },
-  { title: "Data Dashboards", icon: <TrendingUp size={22} />, tags: ["Analytics", "Charts", "Reports"],
-    description: "Interactive analytics that turn numbers into decisions." },
-];
+
 
 const benefits = [
   { icon: <Target size={22} />, title: "Business focused", description: "We build around your goals, not around unnecessary complexity." },
@@ -90,6 +81,9 @@ export default function App() {
   const [services, setServices] = useState(fallbackServices);
   const [servicesLoading, setServicesLoading] = useState(true);
   const [servicesError, setServicesError] = useState("");
+  const [projects, setProjects] = useState([]);
+  const [projectsLoading, setProjectsLoading] = useState(true);
+  const [projectsError, setProjectsError] = useState("");
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", service: "", message: "" });
   const [formStatus, setFormStatus] = useState({ type: "", message: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -136,6 +130,43 @@ export default function App() {
       }
     })();
     return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+
+    (async () => {
+      try {
+        setProjectsLoading(true);
+        setProjectsError("");
+
+        const res = await fetch(`${API_URL}/projects`);
+        const data = await res.json();
+
+        if (!res.ok || data.success === false) {
+          throw new Error(data?.message || "Failed to load projects.");
+        }
+
+        const list = Array.isArray(data) ? data : data.projects || [];
+
+        if (mounted) {
+          setProjects(list);
+        }
+      } catch (error) {
+        console.error("Projects loading error:", error);
+        if (mounted) {
+          setProjectsError("Our projects are temporarily unavailable. Please check back soon.");
+        }
+      } finally {
+        if (mounted) {
+          setProjectsLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const getServiceIcon = (s) => {
@@ -509,20 +540,129 @@ export default function App() {
               <h2 style={h2}>Solutions for <span style={gradText}>real-world needs</span></h2>
               <p style={{ margin: 0, fontSize: 16, color: c.muted }}>The kinds of digital products we design, build and customize.</p>
             </div>
-            <div style={cols(4)}>
-              {projects.map((p) => (
-                <Hover key={p.title} base={{ ...cardBase, padding: 24, display: "flex", flexDirection: "column" }} hover={cardHover}>
-                  <div style={{ ...iconBox(46), marginBottom: 18 }}>{p.icon}</div>
-                  <h3 style={{ margin: "0 0 8px", fontSize: 17, fontWeight: 700 }}>{p.title}</h3>
-                  <p style={{ margin: "0 0 18px", fontSize: 14, color: c.muted, flex: 1 }}>{p.description}</p>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {p.tags.map((t) => (
-                      <span key={t} style={{ padding: "4px 11px", borderRadius: 999, background: c.input, border: `1px solid ${c.border}`, fontSize: 11, fontWeight: 500, color: c.muted }}>{t}</span>
-                    ))}
-                  </div>
-                </Hover>
-              ))}
-            </div>
+            {projectsLoading ? (
+              <p style={{ color: c.muted, textAlign: "center", padding: 30 }}>
+                Loading projects...
+              </p>
+            ) : projectsError ? (
+              <p role="status" style={{ color: c.danger, textAlign: "center", padding: 30 }}>
+                {projectsError}
+              </p>
+            ) : projects.length === 0 ? (
+              <p style={{ color: c.muted, textAlign: "center", padding: 30 }}>
+                No projects have been published yet. Please check back soon.
+              </p>
+            ) : (
+              <div style={cols(3)}>
+                {projects.map((p) => (
+                  <Hover
+                    key={p._id || p.slug}
+                    base={{ ...cardBase, padding: 18, display: "flex", flexDirection: "column", overflow: "hidden" }}
+                    hover={cardHover}
+                  >
+                    {p.imageUrl ? (
+                      <img
+                        src={p.imageUrl}
+                        alt={p.title}
+                        loading="lazy"
+                        style={{
+                          width: "100%",
+                          height: 190,
+                          objectFit: "cover",
+                          borderRadius: 16,
+                          marginBottom: 18,
+                          background: c.bg2,
+                        }}
+                      />
+                    ) : (
+                      <div style={{
+                        width: "100%",
+                        height: 190,
+                        borderRadius: 16,
+                        marginBottom: 18,
+                        background: `linear-gradient(135deg, ${c.accentSoft}, ${c.successSoft})`,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: c.accent,
+                      }}>
+                        <Code2 size={42} />
+                      </div>
+                    )}
+
+                    <span style={{
+                      color: c.accent,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      marginBottom: 8,
+                    }}>
+                      {p.category || "Project"}
+                      {p.featured ? " · Featured" : ""}
+                    </span>
+
+                    <h3 style={{ margin: "0 0 8px", fontSize: 19, fontWeight: 700 }}>
+                      {p.title}
+                    </h3>
+
+                    <p style={{
+                      margin: "0 0 18px",
+                      fontSize: 14,
+                      color: c.muted,
+                      flex: 1,
+                      whiteSpace: "pre-line",
+                    }}>
+                      {p.shortDescription || p.description || ""}
+                    </p>
+
+                    {Array.isArray(p.technologies) && p.technologies.length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 18 }}>
+                        {p.technologies.map((technology, index) => (
+                          <span
+                            key={`${technology}-${index}`}
+                            style={{
+                              padding: "4px 11px",
+                              borderRadius: 999,
+                              background: c.input,
+                              border: `1px solid ${c.border}`,
+                              fontSize: 11,
+                              fontWeight: 500,
+                              color: c.muted,
+                            }}
+                          >
+                            {technology}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {(p.liveUrl || p.githubUrl) && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: "auto" }}>
+                        {p.liveUrl && (
+                          <a
+                            href={p.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ ...btnPrimary, padding: "10px 16px", fontSize: 13, textDecoration: "none" }}
+                          >
+                            Live Demo <ArrowRight size={14} />
+                          </a>
+                        )}
+                        {p.githubUrl && (
+                          <a
+                            href={p.githubUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ ...btnGhost, padding: "10px 16px", fontSize: 13, textDecoration: "none" }}
+                          >
+                            <FaGithub size={15} /> GitHub
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </Hover>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
