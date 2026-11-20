@@ -3,6 +3,7 @@ import multer from "multer";
 
 import {
   getPublicProjects,
+  getPublicProjectBySlug,
   getAdminProjects,
   createProject,
   updateProject,
@@ -58,6 +59,9 @@ router.get("/", getPublicProjects);
 
 // Admin: all projects, including drafts
 router.get("/admin", protect, getAdminProjects);
+
+// Public: one published project by slug
+router.get("/:slug", getPublicProjectBySlug);
 
 // Admin: upload a project image
 router.post("/upload-image", protect, handleImageUpload, uploadProjectImage);

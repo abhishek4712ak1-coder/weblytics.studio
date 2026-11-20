@@ -173,6 +173,32 @@ export const getPublicProjects = async (req, res) => {
   }
 };
 
+// Public: get one published project by slug
+export const getPublicProjectBySlug = async (req, res) => {
+  try {
+    const project = await Project.findOne({
+      slug: req.params.slug,
+      published: true,
+    }).lean();
+
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: "Project not found.",
+      });
+    }
+
+    return res.json({ success: true, project });
+  } catch (error) {
+    console.error("Get public project detail error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load project.",
+    });
+  }
+};
+
 // Admin: all projects, including drafts
 export const getAdminProjects = async (req, res) => {
   try {

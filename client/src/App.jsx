@@ -5,6 +5,7 @@ import {
   Users, Zap, X, Sun, Moon,
 } from "lucide-react";
 import { FaInstagram, FaYoutube, FaGithub } from "react-icons/fa";
+import { Link, Routes, Route, useParams } from "react-router-dom";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const WHATSAPP_NUMBER = 8755720396;
@@ -76,7 +77,270 @@ function Hover({ as: Tag = "div", base, hover, children, ...rest }) {
   );
 }
 
-export default function App() {
+
+function ProjectDetails() {
+  const { slug } = useParams();
+  const [project, setProject] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+
+    const loadProject = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await fetch(
+          `${API_URL}/projects/${encodeURIComponent(slug)}`
+        );
+        const data = await response.json();
+
+        if (!response.ok || !data.success || !data.project) {
+          throw new Error(data.message || "Project not found.");
+        }
+
+        if (mounted) setProject(data.project);
+      } catch (err) {
+        if (mounted) setError(err.message || "Unable to load this project.");
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    loadProject();
+
+    return () => {
+      mounted = false;
+    };
+  }, [slug]);
+
+  const page = {
+    minHeight: "100vh",
+    background: "#0b1020",
+    color: "#f8fafc",
+    fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
+    padding: "32px 20px 70px",
+  };
+
+  const container = {
+    width: "100%",
+    maxWidth: 1050,
+    margin: "0 auto",
+  };
+
+  const linkStyle = {
+    color: "#a5b4fc",
+    textDecoration: "none",
+    fontWeight: 600,
+  };
+
+  if (loading) {
+    return (
+      <div style={page}>
+        <div style={container}>
+          <p style={{ color: "#a5b4fc" }}>Loading project details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !project) {
+    return (
+      <div style={page}>
+        <div style={container}>
+          <Link to="/#projects" style={linkStyle}>← Back to Projects</Link>
+          <div style={{
+            marginTop: 70,
+            padding: 30,
+            border: "1px solid #29334d",
+            borderRadius: 20,
+            background: "#111a2e",
+            textAlign: "center",
+          }}>
+            <h1 style={{ fontSize: 28 }}>Project not found</h1>
+            <p style={{ color: "#94a3b8" }}>
+              {error || "This project may have been removed or is not published."}
+            </p>
+            <Link to="/" style={linkStyle}>Return to Homepage</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={page}>
+      <div style={container}>
+        <Link to="/#projects" style={linkStyle}>
+          ← Back to Projects
+        </Link>
+
+        <header style={{ margin: "38px 0 28px" }}>
+          <span style={{
+            display: "inline-block",
+            color: "#a5b4fc",
+            background: "rgba(99,102,241,0.14)",
+            border: "1px solid rgba(129,140,248,0.25)",
+            padding: "6px 13px",
+            borderRadius: 30,
+            fontSize: 13,
+            fontWeight: 700,
+          }}>
+            {project.category || "Project"}
+            {project.featured ? " · Featured" : ""}
+          </span>
+
+          <h1 style={{
+            fontSize: "clamp(32px, 6vw, 54px)",
+            lineHeight: 1.12,
+            letterSpacing: "-0.04em",
+            margin: "18px 0 12px",
+          }}>
+            {project.title}
+          </h1>
+
+          <p style={{
+            color: "#aab6ca",
+            fontSize: 18,
+            lineHeight: 1.7,
+            maxWidth: 780,
+            margin: 0,
+          }}>
+            {project.shortDescription}
+          </p>
+        </header>
+
+        {project.imageUrl && (
+          <img
+            src={project.imageUrl}
+            alt={project.title}
+            style={{
+              width: "100%",
+              maxHeight: 500,
+              objectFit: "cover",
+              borderRadius: 22,
+              border: "1px solid #29334d",
+              marginBottom: 38,
+            }}
+          />
+        )}
+
+        <div style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          gap: 22,
+        }}>
+          <section style={{
+            background: "#111a2e",
+            border: "1px solid #29334d",
+            borderRadius: 20,
+            padding: 25,
+            gridColumn: "1 / -1",
+          }}>
+            <h2 style={{ marginTop: 0, fontSize: 24 }}>About this project</h2>
+            <p style={{
+              color: "#b8c3d6",
+              lineHeight: 1.9,
+              whiteSpace: "pre-line",
+              marginBottom: 0,
+            }}>
+              {project.description || project.shortDescription}
+            </p>
+          </section>
+
+          {Array.isArray(project.features) && project.features.length > 0 && (
+            <section style={{
+              background: "#111a2e",
+              border: "1px solid #29334d",
+              borderRadius: 20,
+              padding: 25,
+            }}>
+              <h2 style={{ marginTop: 0, fontSize: 22 }}>Key Features</h2>
+              <ul style={{
+                color: "#b8c3d6",
+                lineHeight: 2,
+                paddingLeft: 20,
+                marginBottom: 0,
+              }}>
+                {project.features.map((feature, index) => (
+                  <li key={`${feature}-${index}`}>{feature}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {Array.isArray(project.technologies) && project.technologies.length > 0 && (
+            <section style={{
+              background: "#111a2e",
+              border: "1px solid #29334d",
+              borderRadius: 20,
+              padding: 25,
+            }}>
+              <h2 style={{ marginTop: 0, fontSize: 22 }}>Technologies Used</h2>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>
+                {project.technologies.map((technology, index) => (
+                  <span key={`${technology}-${index}`} style={{
+                    background: "#202b45",
+                    border: "1px solid #354260",
+                    color: "#c7d2fe",
+                    borderRadius: 30,
+                    padding: "8px 13px",
+                    fontSize: 13,
+                  }}>
+                    {technology}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        {(project.liveUrl || project.githubUrl) && (
+          <section style={{ marginTop: 30 }}>
+            <h2 style={{ fontSize: 22 }}>Explore the Project</h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+              {project.liveUrl && (
+                <a href={project.liveUrl} target="_blank" rel="noopener noreferrer"
+                  style={{
+                    background: "linear-gradient(135deg,#6366f1,#8b5cf6)",
+                    color: "#fff",
+                    padding: "13px 22px",
+                    borderRadius: 12,
+                    textDecoration: "none",
+                    fontWeight: 700,
+                  }}>
+                  Live Demo →
+                </a>
+              )}
+              {project.githubUrl && (
+                <a href={project.githubUrl} target="_blank" rel="noopener noreferrer"
+                  style={{
+                    background: "#18233a",
+                    color: "#fff",
+                    border: "1px solid #354260",
+                    padding: "13px 22px",
+                    borderRadius: 12,
+                    textDecoration: "none",
+                    fontWeight: 700,
+                  }}>
+                  GitHub Repository
+                </a>
+              )}
+            </div>
+          </section>
+        )}
+
+        <div style={{ marginTop: 55, borderTop: "1px solid #29334d", paddingTop: 24 }}>
+          <Link to="/#projects" style={linkStyle}>← Explore More Projects</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [services, setServices] = useState(fallbackServices);
   const [servicesLoading, setServicesLoading] = useState(true);
@@ -635,8 +899,29 @@ export default function App() {
                       </div>
                     )}
 
+                    <div style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      gap: 10,
+                      marginTop: "auto",
+                    }}>
+                      {p.slug && (
+                        <Link
+                          to={`/projects/${encodeURIComponent(p.slug)}`}
+                          style={{
+                            ...btnPrimary,
+                            padding: "10px 16px",
+                            fontSize: 13,
+                            textDecoration: "none",
+                          }}
+                        >
+                          View Project <ArrowRight size={14} />
+                        </Link>
+                      )}
+
                     {(p.liveUrl || p.githubUrl) && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: "auto" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                         {p.liveUrl && (
                           <a
                             href={p.liveUrl}
@@ -657,8 +942,9 @@ export default function App() {
                             <FaGithub size={15} /> GitHub
                           </a>
                         )}
-                      </div>
+                    </div>
                     )}
+                    </div>
                   </Hover>
                 ))}
               </div>
@@ -879,4 +1165,33 @@ export default function App() {
       `}</style>
     </div>
   );
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/projects/:slug" element={<ProjectDetails />} />
+      <Route path="*" element={
+        <main style={{
+          minHeight: "100vh",
+          background: "#0b1020",
+          color: "#f8fafc",
+          display: "grid",
+          placeItems: "center",
+          textAlign: "center",
+          padding: 24,
+        }}>
+          <div>
+            <h1>404 — Page not found</h1>
+            <Link to="/" style={{ color: "#a5b4fc" }}>Return to Homepage</Link>
+          </div>
+        </main>
+      } />
+    </Routes>
+  );
+}
+
+export default function App() {
+  return <AppRoutes />;
 }
