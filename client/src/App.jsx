@@ -78,11 +78,29 @@ function Hover({ as: Tag = "div", base, hover, children, ...rest }) {
 }
 
 
+
 function ProjectDetails() {
   const { slug } = useParams();
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem(THEME_KEY) || "dark";
+    } catch {
+      return "dark";
+    }
+  });
+
+  const c = themes[theme] || themes.dark;
+
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {}
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -103,7 +121,9 @@ function ProjectDetails() {
 
         if (mounted) setProject(data.project);
       } catch (err) {
-        if (mounted) setError(err.message || "Unable to load this project.");
+        if (mounted) {
+          setError(err.message || "Unable to load this project.");
+        }
       } finally {
         if (mounted) setLoading(false);
       }
@@ -118,225 +138,358 @@ function ProjectDetails() {
 
   const page = {
     minHeight: "100vh",
-    background: "#0b1020",
-    color: "#f8fafc",
+    background: c.bg,
+    color: c.text,
     fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
-    padding: "32px 20px 70px",
+    padding: "24px 20px 80px",
+    transition: "background .25s ease, color .25s ease",
   };
 
   const container = {
     width: "100%",
-    maxWidth: 1050,
+    maxWidth: 1120,
     margin: "0 auto",
   };
 
-  const linkStyle = {
-    color: "#a5b4fc",
-    textDecoration: "none",
-    fontWeight: 600,
+  const panel = {
+    background: c.card,
+    border: `1px solid ${c.border}`,
+    borderRadius: 22,
+    padding: "clamp(20px, 4vw, 32px)",
+    boxShadow: c.shadow,
+    backdropFilter: "blur(16px)",
   };
 
-  if (loading) {
-    return (
-      <div style={page}>
-        <div style={container}>
-          <p style={{ color: "#a5b4fc" }}>Loading project details...</p>
-        </div>
-      </div>
-    );
-  }
+  const primaryButton = {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    background: "linear-gradient(135deg,#6366f1,#8b5cf6,#06b6d4)",
+    color: "#fff",
+    padding: "13px 20px",
+    borderRadius: 12,
+    textDecoration: "none",
+    fontWeight: 700,
+    fontSize: 14,
+    border: "none",
+  };
 
-  if (error || !project) {
+  const secondaryButton = {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    background: c.card,
+    color: c.text,
+    padding: "13px 20px",
+    borderRadius: 12,
+    textDecoration: "none",
+    fontWeight: 700,
+    fontSize: 14,
+    border: `1px solid ${c.border}`,
+  };
+
+  const linkStyle = {
+    color: c.accent,
+    textDecoration: "none",
+    fontWeight: 700,
+    fontSize: 14,
+  };
+
+  const headingStyle = {
+    fontSize: 22,
+    fontWeight: 750,
+    letterSpacing: "-0.025em",
+    margin: "0 0 16px",
+  };
+
+  if (loading || error || !project) {
     return (
-      <div style={page}>
+      <main style={page}>
         <div style={container}>
-          <Link to="/#projects" style={linkStyle}>← Back to Projects</Link>
           <div style={{
-            marginTop: 70,
-            padding: 30,
-            border: "1px solid #29334d",
-            borderRadius: 20,
-            background: "#111a2e",
-            textAlign: "center",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 65,
           }}>
-            <h1 style={{ fontSize: 28 }}>Project not found</h1>
-            <p style={{ color: "#94a3b8" }}>
-              {error || "This project may have been removed or is not published."}
-            </p>
-            <Link to="/" style={linkStyle}>Return to Homepage</Link>
+            <Link to="/" style={linkStyle}>← Weblytics Studio</Link>
+            <button onClick={toggleTheme} style={secondaryButton}>
+              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+              {theme === "dark" ? "Light mode" : "Dark mode"}
+            </button>
+          </div>
+
+          <div style={{ ...panel, textAlign: "center", padding: 45 }}>
+            {loading ? (
+              <>
+                <Sparkles size={30} color={c.accent} />
+                <h2>Loading project details...</h2>
+                <p style={{ color: c.muted }}>Please wait a moment.</p>
+              </>
+            ) : (
+              <>
+                <h1 style={{ fontSize: 30 }}>Project not found</h1>
+                <p style={{ color: c.muted }}>{error || "This project is unavailable."}</p>
+                <Link to="/#projects" style={linkStyle}>← Return to Projects</Link>
+              </>
+            )}
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div style={page}>
+    <main style={page}>
       <div style={container}>
+        <nav style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 15,
+          marginBottom: 65,
+        }}>
+          <Link to="/" style={{
+            color: c.text,
+            textDecoration: "none",
+            fontWeight: 800,
+            fontSize: 19,
+            letterSpacing: "-0.04em",
+          }}>
+            Weblytics<span style={{ color: c.accent }}> Studio.</span>
+          </Link>
+
+          <button onClick={toggleTheme} style={secondaryButton}>
+            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            {theme === "dark" ? "Light mode" : "Dark mode"}
+          </button>
+        </nav>
+
         <Link to="/#projects" style={linkStyle}>
-          ← Back to Projects
+          ← Back to all projects
         </Link>
 
-        <header style={{ margin: "38px 0 28px" }}>
-          <span style={{
-            display: "inline-block",
-            color: "#a5b4fc",
-            background: "rgba(99,102,241,0.14)",
-            border: "1px solid rgba(129,140,248,0.25)",
-            padding: "6px 13px",
+        <header style={{
+          padding: "45px 0 35px",
+          position: "relative",
+        }}>
+          <div style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "8px 14px",
             borderRadius: 30,
-            fontSize: 13,
-            fontWeight: 700,
+            background: c.accentSoft,
+            border: `1px solid ${c.border}`,
+            color: c.accent,
+            fontSize: 12,
+            fontWeight: 800,
+            letterSpacing: ".04em",
           }}>
-            {project.category || "Project"}
-            {project.featured ? " · Featured" : ""}
-          </span>
+            <Sparkles size={14} />
+            {(project.category || "PROJECT").toUpperCase()}
+            {project.featured ? " · FEATURED" : ""}
+          </div>
 
           <h1 style={{
-            fontSize: "clamp(32px, 6vw, 54px)",
-            lineHeight: 1.12,
-            letterSpacing: "-0.04em",
-            margin: "18px 0 12px",
+            fontSize: "clamp(38px, 7vw, 68px)",
+            lineHeight: 1.06,
+            letterSpacing: "-0.055em",
+            fontWeight: 850,
+            margin: "22px 0 18px",
+            maxWidth: 900,
           }}>
             {project.title}
           </h1>
 
           <p style={{
-            color: "#aab6ca",
-            fontSize: 18,
-            lineHeight: 1.7,
+            color: c.muted,
+            fontSize: "clamp(16px, 2vw, 19px)",
+            lineHeight: 1.8,
             maxWidth: 780,
             margin: 0,
           }}>
-            {project.shortDescription}
+            {project.shortDescription || project.description}
           </p>
+
+          <div style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 12,
+            marginTop: 28,
+          }}>
+            {project.liveUrl && (
+              <a href={project.liveUrl} target="_blank"
+                rel="noopener noreferrer" style={primaryButton}>
+                Live Demo <ArrowRight size={17} />
+              </a>
+            )}
+            {project.githubUrl && (
+              <a href={project.githubUrl} target="_blank"
+                rel="noopener noreferrer" style={secondaryButton}>
+                <FaGithub size={17} /> Source Code
+              </a>
+            )}
+          </div>
         </header>
 
-        {project.imageUrl && (
-          <img
-            src={project.imageUrl}
-            alt={project.title}
-            style={{
-              width: "100%",
-              maxHeight: 500,
-              objectFit: "cover",
-              borderRadius: 22,
-              border: "1px solid #29334d",
-              marginBottom: 38,
-            }}
-          />
+        {project.imageUrl ? (
+          <div style={{
+            padding: 9,
+            borderRadius: 25,
+            border: `1px solid ${c.border}`,
+            background: c.card,
+            marginBottom: 32,
+            boxShadow: c.shadow,
+          }}>
+            <img
+              src={project.imageUrl}
+              alt={`${project.title} preview`}
+              style={{
+                display: "block",
+                width: "100%",
+                maxHeight: 540,
+                objectFit: "cover",
+                borderRadius: 18,
+              }}
+            />
+          </div>
+        ) : (
+          <div style={{
+            ...panel,
+            minHeight: 220,
+            display: "grid",
+            placeItems: "center",
+            marginBottom: 32,
+            color: c.accent,
+          }}>
+            <Code2 size={60} />
+          </div>
         )}
 
         <div style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,320px),1fr))",
           gap: 22,
+          alignItems: "stretch",
         }}>
-          <section style={{
-            background: "#111a2e",
-            border: "1px solid #29334d",
-            borderRadius: 20,
-            padding: 25,
-            gridColumn: "1 / -1",
-          }}>
-            <h2 style={{ marginTop: 0, fontSize: 24 }}>About this project</h2>
+          <section style={panel}>
+            <span style={{
+              color: c.accent,
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: ".12em",
+            }}>
+              OVERVIEW
+            </span>
+            <h2 style={headingStyle}>About this project</h2>
             <p style={{
-              color: "#b8c3d6",
+              color: c.muted,
+              fontSize: 15,
               lineHeight: 1.9,
               whiteSpace: "pre-line",
-              marginBottom: 0,
+              margin: 0,
             }}>
-              {project.description || project.shortDescription}
+              {project.description || project.shortDescription || "Project overview coming soon."}
             </p>
           </section>
 
           {Array.isArray(project.features) && project.features.length > 0 && (
-            <section style={{
-              background: "#111a2e",
-              border: "1px solid #29334d",
-              borderRadius: 20,
-              padding: 25,
-            }}>
-              <h2 style={{ marginTop: 0, fontSize: 22 }}>Key Features</h2>
+            <section style={panel}>
+              <span style={{
+                color: c.accent,
+                fontSize: 11,
+                fontWeight: 800,
+                letterSpacing: ".12em",
+              }}>
+                WHAT IT OFFERS
+              </span>
+              <h2 style={headingStyle}>Key Features</h2>
               <ul style={{
-                color: "#b8c3d6",
-                lineHeight: 2,
-                paddingLeft: 20,
-                marginBottom: 0,
+                padding: 0,
+                margin: 0,
+                listStyle: "none",
+                display: "grid",
+                gap: 13,
               }}>
                 {project.features.map((feature, index) => (
-                  <li key={`${feature}-${index}`}>{feature}</li>
+                  <li key={`${feature}-${index}`} style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: 11,
+                    color: c.muted,
+                    fontSize: 14,
+                    lineHeight: 1.6,
+                  }}>
+                    <span style={{
+                      color: c.success,
+                      flexShrink: 0,
+                      marginTop: 2,
+                    }}>
+                      <Check size={17} />
+                    </span>
+                    {feature}
+                  </li>
                 ))}
               </ul>
             </section>
           )}
-
-          {Array.isArray(project.technologies) && project.technologies.length > 0 && (
-            <section style={{
-              background: "#111a2e",
-              border: "1px solid #29334d",
-              borderRadius: 20,
-              padding: 25,
-            }}>
-              <h2 style={{ marginTop: 0, fontSize: 22 }}>Technologies Used</h2>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>
-                {project.technologies.map((technology, index) => (
-                  <span key={`${technology}-${index}`} style={{
-                    background: "#202b45",
-                    border: "1px solid #354260",
-                    color: "#c7d2fe",
-                    borderRadius: 30,
-                    padding: "8px 13px",
-                    fontSize: 13,
-                  }}>
-                    {technology}
-                  </span>
-                ))}
-              </div>
-            </section>
-          )}
         </div>
 
-        {(project.liveUrl || project.githubUrl) && (
-          <section style={{ marginTop: 30 }}>
-            <h2 style={{ fontSize: 22 }}>Explore the Project</h2>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-              {project.liveUrl && (
-                <a href={project.liveUrl} target="_blank" rel="noopener noreferrer"
-                  style={{
-                    background: "linear-gradient(135deg,#6366f1,#8b5cf6)",
-                    color: "#fff",
-                    padding: "13px 22px",
-                    borderRadius: 12,
-                    textDecoration: "none",
-                    fontWeight: 700,
-                  }}>
-                  Live Demo →
-                </a>
-              )}
-              {project.githubUrl && (
-                <a href={project.githubUrl} target="_blank" rel="noopener noreferrer"
-                  style={{
-                    background: "#18233a",
-                    color: "#fff",
-                    border: "1px solid #354260",
-                    padding: "13px 22px",
-                    borderRadius: 12,
-                    textDecoration: "none",
-                    fontWeight: 700,
-                  }}>
-                  GitHub Repository
-                </a>
-              )}
+        {Array.isArray(project.technologies) && project.technologies.length > 0 && (
+          <section style={{ ...panel, marginTop: 22 }}>
+            <span style={{
+              color: c.accent,
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: ".12em",
+            }}>
+              BUILT WITH
+            </span>
+            <h2 style={headingStyle}>Technologies Used</h2>
+            <div style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 10,
+            }}>
+              {project.technologies.map((technology, index) => (
+                <span key={`${technology}-${index}`} style={{
+                  padding: "9px 15px",
+                  borderRadius: 30,
+                  background: c.accentSoft,
+                  border: `1px solid ${c.border}`,
+                  color: c.accent,
+                  fontSize: 13,
+                  fontWeight: 650,
+                }}>
+                  {technology}
+                </span>
+              ))}
             </div>
           </section>
         )}
 
-        <div style={{ marginTop: 55, borderTop: "1px solid #29334d", paddingTop: 24 }}>
-          <Link to="/#projects" style={linkStyle}>← Explore More Projects</Link>
-        </div>
+        <footer style={{
+          marginTop: 55,
+          paddingTop: 25,
+          borderTop: `1px solid ${c.border}`,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 15,
+        }}>
+          <Link to="/#projects" style={linkStyle}>
+            ← Explore more projects
+          </Link>
+          <span style={{ color: c.dim, fontSize: 12 }}>
+            Built with Weblytics Studio
+          </span>
+        </footer>
       </div>
-    </div>
+    </main>
   );
 }
 
